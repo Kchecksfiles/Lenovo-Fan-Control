@@ -658,6 +658,10 @@ int autoapp_is_enabled(void) {
     return cfg.enabled;
 }
 
+int autoapp_is_active(void) {
+    return cfg.enabled && last_target >= 0;
+}
+
 const wchar_t* autoapp_menu_text(void) {
     pick_strings();
     return S->menu;

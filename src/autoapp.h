@@ -39,6 +39,9 @@ void autoapp_manual_override(void);
 /* Non-zero if Auto mode is currently enabled. */
 int autoapp_is_enabled(void);
 
+/* Non-zero while a listed app is running (or its 1-minute hold is still going). */
+int autoapp_is_active(void);
+
 /* Localized tray menu text. */
 const wchar_t* autoapp_menu_text(void);
 
