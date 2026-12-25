@@ -12,12 +12,11 @@
 
 #include "fanctrl.h"
 #include "autoapp.h"
-#include "tempauto.h"
 #include "../res/resource.h"
 
 #define WM_TRAYICON (WM_USER + 1)
 
-#define VERSION "v0.6.0"
+#define VERSION "v0.5.2"
 
 enum TrayMenuIDs {
     ID_TRAY_APP_ICON = 1001,
@@ -26,7 +25,6 @@ enum TrayMenuIDs {
     ID_TRAY_HIGH_SPEED,
     ID_TRAY_NORMAL_SPEED,
     ID_TRAY_AUTO,
-    ID_TRAY_TEMPAUTO,
     ID_TRAY_STARTUP,
     ID_TRAY_ABOUT,
     ID_TRAY_EXIT,
@@ -119,21 +117,9 @@ void* keep_fan_running_func(void *arg) {
     keep_fan_running();
 }
 
-/* Called whenever the user picks a speed by hand: the automatic modes stand down. */
-static void note_manual_change(void) {
-    if (autoapp_applying || tempauto_applying) {
-        return;
-    }
-    autoapp_manual_override();
-    if (tempauto_is_enabled()) {
-        tempauto_manual_override();
-        CheckMenuItem(hMenu, ID_TRAY_TEMPAUTO, MF_BYCOMMAND | MF_UNCHECKED);
-    }
-}
-
 void toggle_fan_low_speed() {
-    note_manual_change();
-    fan_log("mode: low selected (%s)", autoapp_applying ? "app-trigger" : (tempauto_applying ? "temperature" : "manual"));
+    if (!autoapp_applying) autoapp_manual_override();
+    fan_log("mode: low selected (%s)", autoapp_applying ? "auto" : "manual");
     ModifyMenu(hMenu, ID_TRAY_STATE, MF_STRING | MF_DISABLED, ID_TRAY_STATE, lang->menu_at_low_speed);
     if (!is_keep_fan_speed_low) {
         pthread_create(&keep_fan_speed_low_thread, NULL, keep_fan_speed_low_func, NULL);
@@ -143,8 +129,8 @@ void toggle_fan_low_speed() {
 }
 
 void toggle_fan_high_speed() {
-    note_manual_change();
-    fan_log("mode: high selected (%s)", autoapp_applying ? "app-trigger" : (tempauto_applying ? "temperature" : "manual"));
+    if (!autoapp_applying) autoapp_manual_override();
+    fan_log("mode: high selected (%s)", autoapp_applying ? "auto" : "manual");
     ModifyMenu(hMenu, ID_TRAY_STATE, MF_STRING | MF_DISABLED, ID_TRAY_STATE, lang->menu_at_high_speed);
     if (!is_keep_fan_running) {
         is_keep_fan_running = 1;  // set now so a second request can't start a second thread
@@ -155,8 +141,8 @@ void toggle_fan_high_speed() {
 }
 
 void toggle_fan_normal_speed() {
-    note_manual_change();
-    fan_log("mode: normal selected (%s)", autoapp_applying ? "app-trigger" : (tempauto_applying ? "temperature" : "manual"));
+    if (!autoapp_applying) autoapp_manual_override();
+    fan_log("mode: normal selected (%s)", autoapp_applying ? "auto" : "manual");
     ModifyMenu(hMenu, ID_TRAY_STATE, MF_STRING | MF_DISABLED, ID_TRAY_STATE, lang->menu_at_normal_speed);
     if (is_keep_fan_running) {
         is_keep_fan_running = 0;
@@ -240,7 +226,6 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             AppendMenu(hMenu, MF_STRING, ID_TRAY_NORMAL_SPEED, lang->menu_normal_speed);
             AppendMenu(hMenu, MF_SEPARATOR, 0, NULL);
             AppendMenu(hMenu, MF_STRING, ID_TRAY_AUTO, autoapp_menu_text());
-            AppendMenu(hMenu, MF_STRING, ID_TRAY_TEMPAUTO, tempauto_menu_text());
             AppendMenu(hMenu, MF_STRING, ID_TRAY_STARTUP, lang->menu_startup);
             refresh_startup_menu_check();
             AppendMenu(hMenu, MF_STRING, ID_TRAY_ABOUT, lang->menu_about);
@@ -261,8 +246,6 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
             autoapp_init(hwnd, auto_apply);
             CheckMenuItem(hMenu, ID_TRAY_AUTO, MF_BYCOMMAND | (autoapp_is_enabled() ? MF_CHECKED : MF_UNCHECKED));
-            tempauto_init(hwnd, auto_apply);
-            CheckMenuItem(hMenu, ID_TRAY_TEMPAUTO, MF_BYCOMMAND | (tempauto_is_enabled() ? MF_CHECKED : MF_UNCHECKED));
             break;
         }
 
@@ -300,11 +283,6 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 case ID_TRAY_AUTO:
                     autoapp_show_dialog(hwnd);
                     CheckMenuItem(hMenu, ID_TRAY_AUTO, MF_BYCOMMAND | (autoapp_is_enabled() ? MF_CHECKED : MF_UNCHECKED));
-                    break;
-
-                case ID_TRAY_TEMPAUTO:
-                    tempauto_toggle();
-                    CheckMenuItem(hMenu, ID_TRAY_TEMPAUTO, MF_BYCOMMAND | (tempauto_is_enabled() ? MF_CHECKED : MF_UNCHECKED));
                     break;
 
                 case ID_TRAY_STARTUP:
