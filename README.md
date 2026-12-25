@@ -33,7 +33,7 @@ This is a modified version of [Lenovo-Fan-Control](https://github.com/jiarandian
 
 If a message box saying `Failed to open\\.\EnergyDrv` popped up, it means the Lenovo driver not found or dosen't work as expected. Otherwise, the program works fine and the fan will spin at normal speed.
 
-![Menu Screenshot](github/menu-screenshot.jpg)
+![Menu Screenshot](github/menu.png)
 
 Click the program icon in the system tray, a menu will show up. The first line of the menu tell you the state of the fan, which could be one of the three: 
 
@@ -48,6 +48,8 @@ Finally, you can click the `Exit` item on the menu to terminate the program, the
 To make the program start automatically when you log in to Windows, tick the `Start with Windows` item on the menu. Untick it to turn this off. This adds an entry under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` that launches the program with `--normal-speed`, and does not need administrator rights. If you move the program file to another folder, untick and tick the item again to update the path.
 
 To switch the fan speed automatically while a game or app is running, click `Auto (App Trigger)...` on the menu. In the box that opens, first choose the fan speed for the app (`High Speed`, `Low Speed` or `Normal Speed`), then add the app (pick it from the list of running programs or type its name such as `game.exe` and click `Add`, or use `Browse...`). Repeat for each app, so every app can have its own speed. Each entry in the list shows its speed. To change the speed of an app already in the list, select it and pick another speed; use `Remove` to take it out. Then tick `Enable auto mode` and click `OK`. The program checks every 2 seconds whether any listed app is running: when one starts, the fan switches to that app's speed. If several listed apps run at the same time, the one needing the most cooling wins (High, then Normal, then Low). The fan keeps its speed for 1 minute after the last app closes, then returns to normal speed. If you change the speed by hand while an app is running, Auto mode will not override your choice. The menu item shows a check mark while Auto mode is on, and the setting is remembered in `%APPDATA%\LenovoFanControl\auto.ini`. To turn it off, open the box again, untick `Enable auto mode` and click `OK`.
+
+![Auto Mode](github/auto-mode.png)
 
 To select the start speed of the fan, you can run the program with command line parameter `--low-speed`, `--normal-speed` and `--high-speed`, which will set the fan to low speed, normal speed and high speed at start respectively. The default behavior is to set the fan to normal speed if none of these parameters are given. For example, if you want to keep the fan spinning at low speed at start, you can run the command: `LenovoFanControl-x64.exe --low-speed`
 
